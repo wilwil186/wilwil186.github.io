@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BTC Advisor</title>
+<meta name="description" content="Análisis técnico de Bitcoin en vivo, explicado por una IA. No es asesoría financiera.">
+<meta property="og:title" content="BTC Advisor">
+<meta property="og:description" content="Análisis técnico de Bitcoin en vivo, explicado por una IA. No es asesoría financiera.">
+<link rel="canonical" href="https://wilwil186.github.io/btc-advisor/">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=a379727a">
+</head>
+<body>
+<header>
+  <h1>BTC Advisor <span id="symbol-tag"></span></h1>
+  <div class="acciones">
+    <a id="donar" hidden>Donar</a>
+    <a href="https://github.com/wilwil186/crypt-analysis/raw/main/btc-advisor.apk">Descargar app</a>
+    <button id="settings-btn" aria-label="Configuración">⚙️</button>
+  </div>
+</header>
+
+<section id="settings" class="card hidden">
+  <label for="capital-usd">Capital total (USD)</label>
+  <input id="capital-usd" type="number" min="1" step="1">
+
+  <label for="risk-pct">Riesgo por operación (%)</label>
+  <input id="risk-pct" type="number" min="0.1" step="0.1">
+
+  <div class="row">
+    <button id="save-settings">Guardar</button>
+    <button id="close-settings" class="secondary">Cerrar</button>
+  </div>
+  <p class="hint">Solo se usan para calcular el tamaño de posición sugerido y el risk gate.
+  Se guardan en tu navegador y no se envían a la IA.</p>
+</section>
+
+<main>
+  <p class="aviso"><strong>No es asesoría financiera.</strong> Podés perder dinero al operar. La señal puede equivocarse.</p>
+  <label for="timeframe">¿En qué temporalidad querés el análisis?</label>
+  <select id="timeframe">
+    <option value="" selected disabled>Elegí la temporalidad…</option>
+  </select>
+
+  <button id="refresh-btn" disabled>Consultar señal</button>
+  <label class="auto-refresh">
+    <input type="checkbox" id="auto-refresh" disabled>
+    <span id="auto-refresh-label">Auto-refrescar (con la página abierta)</span>
+  </label>
+
+  <div id="status" class="hint"></div>
+
+  <div id="result" class="hidden">
+    <div id="badge" class="badge">—</div>
+    <div id="price-line" class="price-line"></div>
+    <p id="reasoning"></p>
+    <p id="source-line" class="hint"></p>
+
+    <div class="grid">
+      <div class="stat"><span>Score técnico</span><strong id="s-tech"></strong></div>
+      <div class="stat"><span>Ajuste sentimiento</span><strong id="s-mood"></strong></div>
+      <div class="stat"><span>Score total</span><strong id="s-total"></strong></div>
+    </div>
+
+    <h3>Mood de mercado</h3>
+    <p id="mood-line"></p>
+
+    <div id="levels-block" class="hidden">
+      <h3>Niveles (señal BUY)</h3>
+      <div class="grid">
+        <div class="stat"><span>Entrada</span><strong id="lv-entry"></strong></div>
+        <div class="stat"><span>Stop Loss</span><strong id="lv-sl"></strong></div>
+        <div class="stat"><span>Take Profit</span><strong id="lv-tp"></strong></div>
+        <div class="stat"><span>R:R</span><strong id="lv-rr"></strong></div>
+      </div>
+      <p id="sizing-line"></p>
+      <h3>Risk gate <span id="gate-status"></span></h3>
+      <ul id="gate-checks"></ul>
+    </div>
+
+    <h3>Time Machine</h3>
+    <p class="hint">Simula 10.000 caminos con las velas recientes de BTC para ver si toca antes el
+    objetivo o el stop. No es una predicción.</p>
+    <button id="tm-btn" class="wide">Simular esta entrada</button>
+    <div id="tm-result" class="hidden">
+      <p id="tm-levels" class="hint"></p>
+      <div class="grid">
+        <div class="stat"><span>Objetivo primero</span><strong id="tm-target"></strong></div>
+        <div class="stat"><span>Stop primero</span><strong id="tm-stop"></strong></div>
+        <div class="stat"><span>Sigue abierto</span><strong id="tm-open"></strong></div>
+      </div>
+      <p id="tm-verdict"></p>
+      <p id="tm-detail" class="hint"></p>
+    </div>
+
+    <h3>Preguntale a la IA</h3>
+    <form id="ask-form">
+      <input id="question" type="text" maxlength="150" autocomplete="off"
+        aria-label="Pregunta sobre este análisis" placeholder="Ej.: ¿por qué no conviene entrar?">
+      <button id="ask-btn" type="submit" class="wide">Preguntar</button>
+    </form>
+    <p id="answer" class="hidden"></p>
+
+    <p class="timestamp" id="timestamp"></p>
+  </div>
+</main>
+
+<footer>
+  <p>Los datos del análisis y tus preguntas se procesan en OVHcloud (Europa) con Qwen, un modelo abierto.
+  La página no coloca órdenes: vos decidís y ejecutás manualmente.</p>
+  <p>Creada por <a href="https://github.com/wilwil186">Wilson Jerez</a> ·
+  <a href="https://github.com/wilwil186/crypt-analysis">Código del proyecto</a></p>
+</footer>
+
+<script src="js/http.js?v=a379727a"></script>
+<script src="js/config.js?v=a379727a"></script>
+<script src="js/binance.js?v=a379727a"></script>
+<script src="js/indicators.js?v=a379727a"></script>
+<script src="js/mood.js?v=a379727a"></script>
+<script src="js/signal.js?v=a379727a"></script>
+<script src="js/llm.js?v=a379727a"></script>
+<script src="js/timemachine.js?v=a379727a"></script>
+<script src="js/levels.js?v=a379727a"></script>
+<script src="js/risk.js?v=a379727a"></script>
+<script src="app.js?v=a379727a"></script>
+<script src="/donar.js"></script>
+</body>
+</html>
