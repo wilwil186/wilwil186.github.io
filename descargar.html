@@ -10,26 +10,40 @@
 <meta property="og:url" content="https://wilwil186.github.io/descargar.html">
 <link rel="canonical" href="https://wilwil186.github.io/descargar.html">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=556de7c1">
 </head>
 <body>
-<header class="barra" style="max-width:640px;margin:auto"><a class="marca" href="./">💬 TutorIA</a><a class="mini" href="./">Hablar en la web</a></header>
-<main class="hoja">
-<h1>Descargar la app</h1>
-<section class="caja"><h2>Android</h2>
+<header class="cab"><nav aria-label="Principal"><a class="marca" href="./"><svg viewBox="20 24 68 62" aria-hidden="true"><path fill="#fff" d="M34 28h40a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H54L40 82V70h-6a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z"/><path fill="#1F6F5C" d="M38 44h4v10h-4zM47 39h4v20h-4zM56 35h4v28h-4zM65 42h4v14h-4z"/></svg>TutorIA</a><a class="peqb" href="./">Hablar en la web</a></nav></header>
+<main>
+<section class="band hondo" id="descargar"><div class="in">
+<h1 style="font-size:clamp(30px,4vw,44px);margin-bottom:28px">Descarga TutorIA</h1>
+<div class="dos">
+<div id="android"><h3>Android</h3>
 <p>Practicas inglés o español por voz. Necesita Android 10 o superior e internet.</p>
 <ol><li>Descarga el archivo APK en tu teléfono.</li><li>Ábrelo y permite instalar apps de origen desconocido.</li><li>Elige idioma, nivel y situación, y habla.</li></ol>
-<a class="btn" href="https://github.com/wilwil186/TutorIA-Conversacional/releases/download/v1.1.0/TutorIA-0.2.0.apk">Descargar APK 0.2.0</a></section>
-<section class="caja"><h2>Linux</h2>
-<p>App de escritorio o en el navegador, para Debian 12, Ubuntu 22.04 o superior, de 64 bits. También funciona sin internet con Ollama, o con tu propia clave de Claude u OpenAI.</p>
-<pre><code>sudo apt install ./tutoria_1.1.0_amd64.deb</code></pre>
-<a class="btn" href="https://github.com/wilwil186/TutorIA-Conversacional/releases/download/v1.1.0/tutoria_1.1.0_amd64.deb">Descargar .deb 1.1.0</a></section>
-<section class="caja" id="privacidad"><h2>Privacidad en la web</h2>
-<ul><li>El texto de la conversación se envía a OVHcloud, en Europa, para generar la respuesta. No compartas datos personales.</li>
-<li>Tu voz la transcribe el servicio de dictado del navegador. En Brave, Firefox y otros que no lo ofrecen, se transcribe en tu propio equipo.</li>
-<li>La página no guarda la conversación: se borra al recargar.</li>
-<li>El servicio gratuito limita las respuestas por minuto, y la IA puede equivocarse al corregir.</li></ul></section>
-<p class="peq">Creada por <a href="https://github.com/wilwil186">Wilson Jerez</a>. Código abierto con licencia AGPL-3.0 en <a href="https://github.com/wilwil186/TutorIA-Conversacional">GitHub</a>. <a href="https://github.com/wilwil186/TutorIA-Conversacional/issues/new/choose">Reportar un error</a>.</p>
+<a class="btn v" href="https://github.com/wilwil186/TutorIA-Conversacional/releases/download/v1.1.0/TutorIA-0.2.0.apk">Descargar APK 0.2.0</a></div>
+<div id="linux"><h3>Linux</h3>
+<p>Se usa como app de escritorio o en el navegador. Para Debian 12, Ubuntu 22.04 o superior, de 64 bits.</p>
+<pre><code>sudo apt install ./tutoria_1.1.0_amd64.deb
+tutoria --web   # abrir en el navegador</code></pre>
+<a class="btn v" href="https://github.com/wilwil186/TutorIA-Conversacional/releases/download/v1.1.0/tutoria_1.1.0_amd64.deb">Descargar .deb 1.1.0</a></div>
+</div></div></section>
+
+<section class="band" id="privacidad"><div class="in">
+<h2>Tú eliges qué IA usar</h2>
+<table><thead><tr><th>Opción</th><th>Costo</th><th>Dónde se procesa</th></tr></thead><tbody>
+<tr><td><b>Qwen en línea</b><br>Web, Android y Linux</td><td>Gratis</td><td>OVHcloud, en Europa</td></tr>
+<tr><td><b>Ollama</b><br>Linux</td><td>Gratis</td><td>Tu computador, sin internet</td></tr>
+<tr><td><b>Claude u OpenAI</b><br>Linux, app de escritorio</td><td>Pagas el consumo con tu propia clave</td><td>Anthropic u OpenAI</td></tr>
+</tbody></table>
+<p class="peq" style="margin-top:20px">Al hablar, tu voz la procesa el servicio del navegador o del teléfono. Si el navegador no lo ofrece, se transcribe en tu propio equipo. La IA puede equivocarse al corregir.</p>
+</div></section>
 </main>
+
+<footer class="band"><div class="in">
+<h2>Ayuda a mejorarla</h2>
+<p>Puedes <a href="https://github.com/wilwil186/TutorIA-Conversacional/issues/new/choose">reportar un error o una corrección equivocada</a>, o <a href="https://github.com/wilwil186/TutorIA-Conversacional/blob/main/CONTRIBUTING.md">contribuir al código</a>.</p>
+<p>Creada por <a href="https://github.com/wilwil186">Wilson Jerez</a>. Licencia AGPL-3.0.</p>
+</div></footer>
 </body>
 </html>
