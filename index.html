@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TutorIA Conversacional</title>
-<meta name="description" content="Habla en inglés con una IA que te corrige y te explica en español. Gratis y sin cuenta.">
+<meta name="description" content="Habla en inglés con una IA que te corrige y te explica en español.">
 <meta property="og:title" content="TutorIA Conversacional">
-<meta property="og:description" content="Habla en inglés con una IA que te corrige y te explica en español. Gratis y sin cuenta.">
+<meta property="og:description" content="Habla en inglés con una IA que te corrige y te explica en español.">
 <meta property="og:url" content="https://wilwil186.github.io/">
 <link rel="canonical" href="https://wilwil186.github.io/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -14,25 +14,20 @@
 </head>
 <body>
 <main class="app">
-<nav aria-label="Principal"><a class="marca" href="./"><svg viewBox="20 24 68 62" aria-hidden="true"><path fill="#fff" d="M34 28h40a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H54L40 82V70h-6a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z"/><path fill="#1F6F5C" d="M38 44h4v10h-4zM47 39h4v20h-4zM56 35h4v28h-4zM65 42h4v14h-4z"/></svg>TutorIA</a><a class="peqb" href="descargar.html">Descargar app</a></nav>
-<h1>Habla inglés ahora</h1>
-<p class="sub">El tutor te responde, te corrige y te explica en español.</p>
-<div class="tel" id="tutor">
-<div class="ops">
-<label>Situación<select id="sit"></select></label>
-<label>Nivel<select id="niv"></select></label>
-</div>
+<header class="barra"><h1 class="marca">💬 TutorIA</h1><a class="mini" href="descargar.html">Descargar app</a></header>
+<div class="titulo"><h2 id="tit"></h2><button type="button" class="texto" id="cambiar" aria-expanded="false" aria-controls="inicio">Cambiar</button></div>
+<section class="inicio" id="inicio" aria-label="Nivel y situación" hidden>
+<div><h3 id="nivt"></h3><div class="chips" id="niv" role="group" aria-labelledby="nivt"></div></div>
+<div><h3>Elige una situación para empezar</h3><div class="sits" id="sits"></div></div>
+<label class="voz" id="vozl"><input type="checkbox" id="voz" checked>Leer las respuestas en voz alta</label>
+<p class="peq">Lo que dices se procesa en OVHcloud (Europa) y en el servicio de voz de tu navegador. <a href="descargar.html#privacidad">Privacidad</a></p>
+</section>
 <div class="chat" id="chat" role="log" aria-label="Conversación" tabindex="0"></div>
+<form class="controles" id="form">
 <p class="est" id="est" role="status"></p>
-<form id="form">
-<button type="button" id="mic"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.500-3.500v-6a3.500 3.500 0 0 0-7 0v6A3.500 3.500 0 0 0 12 15zm6.500-3.500a6.500 6.500 0 0 1-13 0h-2a8.500 8.500 0 0 0 7.500 8.440V23h2v-3.060a8.500 8.500 0 0 0 7.500-8.440z"/></svg><span id="mict">Hablar</span></button>
-<input id="txt" maxlength="220" autocomplete="off" lang="en" aria-label="Escribe en inglés" placeholder="O escribe en inglés">
-<button id="env">Enviar</button>
+<div class="pildora"><input id="txt" maxlength="220" autocomplete="off" enterkeyhint="send" aria-label="Escribe en inglés" placeholder="Habla o escribe…"><button type="button" id="mic" aria-label="Hablar"></button></div>
 </form>
-<div class="pie"><label><input type="checkbox" id="voz" checked> Leer en voz alta</label><button type="button" id="otra">Empezar de nuevo</button></div>
 <noscript>Activa JavaScript para conversar con el tutor.</noscript>
-</div>
-<p class="nota">Gratis, con unas 2 respuestas por minuto. Tus mensajes se envían a OVHcloud: no compartas datos personales. <a href="descargar.html#privacidad">Más información</a></p>
 </main>
 <script src="tutor.js"></script>
 </body>
