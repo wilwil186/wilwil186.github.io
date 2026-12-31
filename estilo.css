@@ -66,5 +66,5 @@ footer{background:#123f35;color:#fff}footer a{color:#fff}footer p{margin:0 0 6px
 .cab nav{max-width:1120px;margin-bottom:0}
 @media(max-width:480px){.app nav .marca,.cab nav .marca{width:auto}.app .sub{font-size:15px;margin-bottom:14px}.app .tel{padding:14px}}
 [hidden]{display:none!important}
-.donar{background:#fff;color:#154c3f!important;font-weight:650}
+.donar{background:#fff;color:#154c3f;font-family:inherit;line-height:inherit;font-weight:650;cursor:pointer}
 @media(max-width:480px){.app nav,.cab nav{gap:4px 8px}.app nav .marca svg,.cab nav .marca svg{width:26px}.peqb{padding:9px 10px!important}}
