@@ -169,3 +169,18 @@ main { max-width: 620px; }
 .aviso { margin: 0 0 1rem; font-size: 0.9rem; border: 1px solid #9e6a03; border-radius: 8px; padding: 0.6rem 0.8rem; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 480px) { #symbol-tag { display: none; } header { padding: 0.8rem; } }
+
+.advice { margin: 1rem 0; padding: 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
+.advice strong { display: block; font-size: 1.1rem; margin-bottom: 0.3rem; }
+.advice.buy { border-color: var(--green); }
+.advice.wait { border-color: #d29922; }
+.advice.sell { border-color: var(--red); }
+
+.modes button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.step { margin: 0.8rem 0 0.4rem; }
+
+.order { border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin-bottom: 0.8rem; }
+.order > div { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0.8rem; }
+.order > div + div { border-top: 1px solid var(--border); }
+.order span { color: var(--muted); font-size: 0.9rem; }
+.order .copy { background: none; border: none; padding: 0.5rem 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }

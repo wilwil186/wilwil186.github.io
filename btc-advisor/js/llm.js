@@ -45,17 +45,21 @@ function num(v, decimals = 1) {
   return v === null || v === undefined ? "s/d" : v.toFixed(decimals);
 }
 
+// XRP cotiza con 4 decimales: con uno solo la IA vería todos los niveles iguales.
+const priceDec = (symbol) => (SYMBOLS[symbol].priceDecimals > 2 ? 4 : 1);
+
 function marketLines(symbol, interval, price, ind, mood) {
+  const d = priceDec(symbol);
   return [
-    `${symbol}, velas ${interval}, precio ${num(price)}`,
-    `EMA9 ${num(ind.ema9)}, EMA21 ${num(ind.ema21)}, RSI ${num(ind.rsi)}, MACD hist ${num(ind.macd_histogram, 2)}`,
-    `Bollinger ${num(ind.bb_lower)} a ${num(ind.bb_upper)}, ATR ${num(ind.atr)}`,
+    `${symbol}, velas ${interval}, precio ${num(price, d)}`,
+    `EMA9 ${num(ind.ema9, d)}, EMA21 ${num(ind.ema21, d)}, RSI ${num(ind.rsi)}, MACD hist ${num(ind.macd_histogram, d + 1)}`,
+    `Bollinger ${num(ind.bb_lower, d)} a ${num(ind.bb_upper, d)}, ATR ${num(ind.atr, d)}`,
     `Fear&Greed ${mood.fng_value}, sin datos de noticias`,
   ].join("\n");
 }
 
 // Versión corta de build_prompt() en services/signal_service.py, para caber en el límite.
-const VERDICT_SYSTEM = `Eres un analista que ayuda a una persona a decidir manualmente si operar BTC al contado.
+const VERDICT_SYSTEM = `Eres un analista que ayuda a una persona a decidir manualmente si operar cripto al contado.
 Da el veredicto y explícalo en español claro. No des precios de stop ni de objetivo: los calcula el código.
 Respeta el sesgo del score salvo que los datos lo contradigan claramente; si te apartas, di por qué.
 Responde SOLO:
@@ -86,17 +90,18 @@ async function askVerdict(symbol, interval, price, ind, mood, scored, cfg, onWai
   return parseVerdict(await askLlm(VERDICT_SYSTEM, user, onWait));
 }
 
-const QUESTION_SYSTEM = `Explicas en español simple un análisis de BTC ya hecho. Usa solo estos datos; si no alcanzan, dilo.
-No inventes precios, no prometas ganancias ni supongas que la persona ya tiene BTC. Si el risk gate es BLOCK, no sugieras entrar. Máximo 70 palabras, sin markdown.`;
+const QUESTION_SYSTEM = `Explicas en español simple un análisis cripto ya hecho. Usa solo estos datos; si no alcanzan, dilo.
+No inventes precios, no prometas ganancias ni supongas que la persona ya tiene la moneda. Si el plan es ESPERAR, no sugieras entrar. El plan usa compra a mercado + OCO; no sugieras Stop Limit. Máximo 70 palabras, sin markdown.`;
 
 // No se manda el capital ni el tamaño de la posición: solo datos de mercado y del análisis.
 function askQuestion(question, r, tm, onWait) {
+  const d = priceDec(r.symbol);
   const lines = [marketLines(r.symbol, r.interval, r.price, r.indicators, r.mood)];
   lines.push(`Señal ${r.signal}, score total ${num(r.total_score)}`);
   if (r.levels) {
     const failed = r.risk_gate.checks.filter((c) => !c.passed).map((c) => c.name).join(", ");
     lines.push(
-      `Stop ${num(r.levels.stop_loss)}, objetivo ${num(r.levels.take_profit)}, R:R neto ${num(r.levels.rr_neto, 2)}`,
+      `Stop ${num(r.levels.stop_loss, d)}, objetivo ${num(r.levels.take_profit, d)}, R:R neto ${num(r.levels.rr_neto, 2)}`,
       `Risk gate ${r.risk_gate.status}${failed ? `: falla ${failed}` : ""}`
     );
   }
@@ -104,6 +109,7 @@ function askQuestion(question, r, tm, onWait) {
     const o = tm.outcomes_pct;
     lines.push(`Simulación: objetivo primero ${num(o.target)}%, stop primero ${num(o.stop)}%, abierto ${num(o.open)}%`);
   }
+  lines.push(`Plan: ${buyAdvice(r, tm).buy ? "COMPRAR con OCO" : "ESPERAR"}`);
   lines.push(`Pregunta: ${question}`);
   return askLlm(QUESTION_SYSTEM, lines.join("\n"), onWait);
 }

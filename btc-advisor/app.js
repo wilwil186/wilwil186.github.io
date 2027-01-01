@@ -9,6 +9,12 @@ function fmtUsd(n) {
   return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
+// Precio con los decimales del par: XRP necesita 4.
+function fmtPrice(n, symbol) {
+  const d = SYMBOLS[symbol].priceDecimals;
+  return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
 function fmtPct(n) {
   if (n === null || n === undefined) return "—";
   return Number(n).toFixed(2) + "%";
@@ -17,24 +23,25 @@ function fmtPct(n) {
 // Último análisis y su simulación: los usan Time Machine y las preguntas a la IA.
 let last = null;
 let lastTm = null;
+let mode = "buy";
 
 let busy = false;
 function setBusy(on) {
   busy = on;
-  ["refresh-btn", "timeframe", "tm-btn", "ask-btn"].forEach((id) => (el(id).disabled = on));
+  ["refresh-btn", "symbol", "timeframe", "ask-btn"].forEach((id) => (el(id).disabled = on));
 }
 
 const showWait = (s) => setStatus(`Un momento, la IA responde en ${s} s…`);
 
 function renderResult(r) {
-  el("symbol-tag").textContent = r.symbol;
+  el("symbol-tag").textContent = SYMBOLS[r.symbol].label;
   el("result").classList.remove("hidden");
 
   const badge = el("badge");
   badge.textContent = `${r.signal} (${r.confidence}%)`;
   badge.className = "badge " + r.signal;
 
-  el("price-line").textContent = `${r.symbol}  ${fmtUsd(r.price)} · velas: ${TIMEFRAMES[r.interval].label}`;
+  el("price-line").textContent = `${SYMBOLS[r.symbol].label}  ${fmtPrice(r.price, r.symbol)} · velas: ${TIMEFRAMES[r.interval].label}`;
   el("reasoning").textContent = r.reasoning;
   el("source-line").textContent = r.llm_error
     ? `Veredicto del score, sin IA: ${r.llm_error}.`
@@ -50,42 +57,142 @@ function renderResult(r) {
   el("mood-line").textContent =
     `Fear & Greed ${m.fng_value} (${m.fng_label})${tag}. La versión web no incluye noticias.`;
 
-  const levelsBlock = el("levels-block");
-  if (r.levels) {
-    levelsBlock.classList.remove("hidden");
-    const lv = r.levels;
-    el("lv-entry").textContent = fmtUsd(lv.entrada);
-    el("lv-sl").textContent = `${fmtUsd(lv.stop_loss)} (-${fmtPct(lv.riesgo_pct)})`;
-    el("lv-tp").textContent = `${fmtUsd(lv.take_profit)} (+${fmtPct(lv.recompensa_pct)})`;
-    el("lv-rr").textContent = lv.rr_neto !== null ? `${lv.rr_ratio.toFixed(2)} (neto ${lv.rr_neto.toFixed(2)})` : "—";
+  const sz = r.sizing;
+  el("sizing-line").textContent = sz
+    ? `Tamaño sugerido: ${fmtUsd(sz.notional_usd)} · pérdida en el stop ${fmtUsd(sz.max_loss_usd)}, sin comisiones` +
+      (sz.capped ? " · recortado al tope por posición" : "")
+    : "";
+  const gate = r.risk_gate;
+  el("gate-status").textContent = gate.status;
+  el("gate-status").className = gate.status;
+  el("gate-checks").innerHTML = "";
+  gate.checks.forEach((c) => {
+    const li = document.createElement("li");
+    li.textContent = `${c.passed ? "✓" : "✗"} ${c.name}: ${c.detail}`;
+    el("gate-checks").appendChild(li);
+  });
 
-    const sz = r.sizing;
-    el("sizing-line").textContent = sz
-      ? `Tamaño sugerido: ${sz.units.toFixed(6)} BTC (~${fmtUsd(sz.notional_usd)}) · ` +
-        `riesgo máx ${fmtUsd(sz.max_loss_usd)}` +
-        (sz.capped ? " · recortado al tope por posición" : "")
-      : "";
-
-    const gate = r.risk_gate;
-    const gateStatus = el("gate-status");
-    const checksList = el("gate-checks");
-    checksList.innerHTML = "";
-    if (gate) {
-      gateStatus.textContent = gate.status;
-      gateStatus.className = gate.status;
-      gate.checks.forEach((c) => {
-        const li = document.createElement("li");
-        li.textContent = `${c.passed ? "✓" : "✗"} ${c.name}: ${c.detail}`;
-        checksList.appendChild(li);
-      });
-    } else {
-      gateStatus.textContent = "";
-    }
-  } else {
-    levelsBlock.classList.add("hidden");
-  }
+  renderOverview(r);
+  renderAdvice();
+  renderOco();
 
   el("timestamp").textContent = new Date(r.timestamp).toLocaleString();
+}
+
+function renderOverview(r) {
+  const box = el("overview");
+  box.innerHTML = "";
+  if (!r.overview) {
+    el("trend-line").textContent = "No se pudieron cargar las otras temporalidades.";
+    return;
+  }
+  r.overview.rows.forEach((row) => {
+    const stat = document.createElement("div");
+    stat.className = "stat";
+    const name = document.createElement("span");
+    name.textContent = TIMEFRAMES[row.interval].label;
+    const value = document.createElement("strong");
+    value.textContent = `${row.bias} (${row.score.toFixed(0)})`;
+    stat.append(name, value);
+    box.appendChild(stat);
+  });
+  const o = r.overview;
+  el("trend-line").textContent =
+    `Tendencia diaria ${o.trend}: promedio de 50 días ${fmtPrice(o.sma50, r.symbol)}` +
+    (o.sma200 !== null ? `, de 200 días ${fmtPrice(o.sma200, r.symbol)}.` : ".");
+}
+
+function renderAdvice() {
+  const box = el("advice");
+  const base = SYMBOLS[last.symbol].base;
+  const title = document.createElement("strong");
+  const text = document.createElement("span");
+  if (mode === "hold") {
+    const sell = last.signal === "SELL";
+    box.className = "advice " + (sell ? "sell" : "wait");
+    title.textContent = sell ? `Señal de venta: protegé tu ${base}` : `Protegé tu ${base} con esta OCO`;
+    text.textContent = sell
+      ? "Podés vender ya a mercado o poner esta OCO para limitar la caída."
+      : "Vende sola si toca el TP o el stop. Si lo guardás a largo plazo, el stop puede sacarte en una caída normal.";
+  } else {
+    const advice = buyAdvice(last, lastTm);
+    box.className = "advice " + (advice.buy ? "buy" : "wait");
+    title.textContent = advice.buy ? `Comprá ${base} ahora y poné la OCO` : "Mejor no comprar ahora";
+    text.textContent = advice.buy
+      ? "Coinciden la señal, el risk gate y Time Machine. Igual puede salir mal: respetá el stop."
+      : `Motivos: ${advice.reasons.join("; ")}. Si decidís entrar igual, esta es la OCO.`;
+  }
+  if (last.overview && last.overview.trend === "bajista") text.textContent += " Ojo: la tendencia diaria es bajista.";
+  box.replaceChildren(title, text);
+}
+
+function setCopy(id, value, decimals, unit) {
+  const b = el(id);
+  b.dataset.value = value === null ? "" : value.toFixed(decimals);
+  b.textContent = value === null ? "—" : `${b.dataset.value} ${unit}`;
+}
+
+function renderOco() {
+  if (!last) return;
+  const cfg = { ...getConfig(), BASE_ASSET: SYMBOLS[last.symbol].base };
+  const sym = SYMBOLS[last.symbol];
+  const buying = mode === "buy";
+  el("mode-buy").setAttribute("aria-pressed", String(buying));
+  el("mode-hold").setAttribute("aria-pressed", String(!buying));
+  el("buy-block").classList.toggle("hidden", !buying);
+  el("hold-block").classList.toggle("hidden", buying);
+
+  const fill = parseFloat(el("fill-price").value);
+  const useFill = buying && fill > 0;
+  const entry = useFill ? fill : last.price;
+  const lv = computeLevels("BUY", entry, last.indicators.atr, cfg.ATR_SL_MULT, cfg.ATR_TP_MULT, cfg.FEE_PCT);
+  const plan = buyPlan(last.levels, last.sizing, sym, cfg);
+  setCopy("buy-total", plan.spend_usd, 2, "USDC");
+
+  // La cantidad sale de lo que se gastó en la compra, aunque el precio real haya sido otro.
+  const held = parseFloat(el("hold-qty").value);
+  const qty = buying ? (plan.spend_usd / entry) * (1 - cfg.FEE_PCT) : held > 0 ? held : 0;
+  const oco = buildOco(lv, qty, sym, cfg);
+  const farFill = useFill && !(oco.trigger < last.price && last.price < oco.tp);
+
+  setCopy("oco-tp", farFill ? null : oco.tp, sym.priceDecimals, "USDC");
+  setCopy("oco-trigger", farFill ? null : oco.trigger, sym.priceDecimals, "USDC");
+  setCopy("oco-limit", farFill ? null : oco.sl_limit, sym.priceDecimals, "USDC");
+  setCopy("oco-amount", farFill || !oco.amount ? null : oco.amount, sym.qtyDecimals, sym.base);
+
+  let result;
+  if (farFill) result = "Ese precio de compra queda fuera del rango del último análisis. Revisalo o volvé a analizar.";
+  else if (!oco.amount) result = buying ? "El monto es muy chico para este par." : `Escribí cuánto ${sym.base} tenés para completar la orden.`;
+  else if (!oco.valid) result = `La orden no llega al mínimo de Binance (${fmtUsd(cfg.MIN_ORDER_USD)}).`;
+  else if (buying) result = `Si toca el TP: +${fmtUsd(oco.gain_usd)}. Si salta el stop: -${fmtUsd(oco.loss_usd)} (con comisiones).`;
+  else {
+    const net = (p) => fmtUsd(oco.amount * p * (1 - cfg.FEE_PCT));
+    result = `Recibís unos ${net(oco.tp)} si toca el TP, o ${net(oco.trigger)} si salta el stop. Hoy vale ${fmtUsd(oco.amount * last.price)}.`;
+  }
+  el("oco-result").textContent = result;
+  el("oco-note").textContent =
+    `TP +${fmtPct(lv.recompensa_pct)} y stop -${fmtPct(lv.riesgo_pct)}, por ATR (velas: ${TIMEFRAMES[last.interval].label}). ` +
+    `Calculada a las ${new Date(last.timestamp).toLocaleTimeString()}: si el precio ya se movió, volvé a analizar. ` +
+    "En una caída brusca el SL Limit puede no ejecutarse. " +
+    "Si tus monedas están en Earn, pasalas antes a Spot.";
+}
+
+function setMode(next) {
+  mode = next;
+  if (!last) return;
+  renderAdvice();
+  renderOco();
+}
+
+async function copyValue(event) {
+  const b = event.currentTarget;
+  if (!b.dataset.value) return;
+  try {
+    await navigator.clipboard.writeText(b.dataset.value);
+    setStatus(`Copiado: ${b.dataset.value}`);
+  } catch (e) {
+    setStatus("No se pudo copiar: escribilo a mano.");
+  }
 }
 
 async function fetchSignal() {
@@ -99,11 +206,15 @@ async function fetchSignal() {
   setBusy(true);
 
   try {
-    const cfg = { ...getConfig(), INTERVAL: interval };
+    const symbol = el("symbol").value;
+    const cfg = { ...getConfig(), SYMBOL: symbol, BASE_ASSET: SYMBOLS[symbol].base, INTERVAL: interval };
     const ohlc = await getOhlc(cfg);
     const price = ohlc.closes[ohlc.closes.length - 1];
     const ind = computeAll(ohlc.highs, ohlc.lows, ohlc.closes);
     const { mood, refreshed } = await getMood(cfg.MOOD_REFRESH_SECONDS);
+
+    if (!(ind.atr > 0)) throw new Error("no hay ATR para calcular los niveles");
+    const overview = await getOverview(symbol, cfg).catch(() => null);
 
     const scored = decide(price, ind, mood, cfg);
     setStatus("Consultando a la IA…");
@@ -114,14 +225,10 @@ async function fetchSignal() {
       verdict = { llm_error: err.message || "no hay conexión con la IA" };
     }
     const result = { ...scored, ...verdict };
-    const levels = computeLevels(result.signal, price, ind.atr, cfg.ATR_SL_MULT, cfg.ATR_TP_MULT, cfg.FEE_PCT);
-
-    let sizing = null;
-    let riskGate = null;
-    if (levels) {
-      sizing = sizePosition(price, levels.stop_loss, cfg.CAPITAL_USD, cfg.RISK_PER_TRADE_PCT, cfg.MAX_POSITION_PCT);
-      riskGate = evaluateRisk(sizing, levels, cfg);
-    }
+    // A diferencia de advise.py, los niveles y el gate se calculan siempre: la app siempre da una OCO.
+    const levels = computeLevels("BUY", price, ind.atr, cfg.ATR_SL_MULT, cfg.ATR_TP_MULT, cfg.FEE_PCT);
+    const sizing = sizePosition(price, levels.stop_loss, cfg.CAPITAL_USD, cfg.RISK_PER_TRADE_PCT, cfg.MAX_POSITION_PCT);
+    const riskGate = evaluateRisk(sizing, levels, cfg);
 
     const timestamp = new Date().toISOString();
     logSignal(result.signal, timestamp);
@@ -138,12 +245,16 @@ async function fetchSignal() {
       levels,
       sizing,
       risk_gate: riskGate,
+      overview,
     };
     lastTm = null;
     el("tm-result").classList.add("hidden");
     el("answer").classList.add("hidden");
+    el("fill-price").value = "";
+    setStatus("Simulando la orden con Time Machine…");
+    const tmError = await runTimeMachine();
     renderResult(last);
-    setStatus("");
+    setStatus(tmError);
   } catch (err) {
     setStatus(`No se pudo obtener la señal (${err.message}). Revisá tu conexión a internet.`);
   } finally {
@@ -153,8 +264,8 @@ async function fetchSignal() {
 
 function renderTimeMachine(tm, tf) {
   el("tm-levels").textContent =
-    `${last.levels ? "Niveles de la señal" : "Entrada hipotética (la señal no es BUY)"}: entrada ${fmtUsd(tm.entry)}, ` +
-    `stop ${fmtUsd(tm.stop)}, objetivo ${fmtUsd(tm.target)}. Próximas ${TM_HORIZON} velas, ${tf.historyDays} días de historial.`;
+    `Entrada ${fmtPrice(tm.entry, last.symbol)}, stop ${fmtPrice(tm.stop, last.symbol)}, ` +
+    `TP ${fmtPrice(tm.target, last.symbol)}. Próximas ${TM_HORIZON} velas, ${tf.historyDays} días de historial.`;
   el("tm-target").textContent = fmtPct(tm.outcomes_pct.target);
   el("tm-stop").textContent = fmtPct(tm.outcomes_pct.stop);
   el("tm-open").textContent = fmtPct(tm.outcomes_pct.open);
@@ -162,33 +273,28 @@ function renderTimeMachine(tm, tf) {
   const share =
     tm.target_share_of_decided === null
       ? ""
-      : `De las que se decidieron, ${fmtPct(tm.target_share_of_decided * 100)} tocó el objetivo ` +
+      : `De las que se decidieron, ${fmtPct(tm.target_share_of_decided * 100)} tocó el TP ` +
         `(empate: ${fmtPct(tm.breakeven_share * 100)}, sin contar comisiones). `;
   el("tm-detail").textContent =
     share +
-    `R promedio ${tm.avg_r.toFixed(2)}. Precio final entre ${fmtUsd(tm.price_band.p5)} y ${fmtUsd(tm.price_band.p95)} ` +
+    `R promedio ${tm.avg_r.toFixed(2)}. Precio final entre ${fmtPrice(tm.price_band.p5, last.symbol)} y ${fmtPrice(tm.price_band.p95, last.symbol)} ` +
     "en el 90% de los casos." +
     (tm.many_still_open ? " Muchas quedaron abiertas: el horizonte es corto para estos niveles." : "");
   el("tm-result").classList.remove("hidden");
 }
 
+// Corre dentro de fetchSignal(). Devuelve el mensaje de error, o "" si salió bien: sin simulación
+// la app sigue dando la OCO, pero no recomienda comprar.
 async function runTimeMachine() {
-  if (busy || !last) return;
-  setBusy(true);
-  setStatus("Descargando historial de Binance y simulando…");
   try {
-    const cfg = getConfig();
     const tf = TIMEFRAMES[last.interval];
-    const lv = last.levels || computeLevels("BUY", last.price, last.indicators.atr, cfg.ATR_SL_MULT, cfg.ATR_TP_MULT);
-    if (!lv) throw new Error("no hay ATR para calcular los niveles");
+    const lv = last.levels;
     const candles = await fetchHistory(last.symbol, last.interval, tf.historyDays);
     lastTm = simulate(candles, tf.barMinutes, lv.entrada, lv.stop_loss, lv.take_profit);
     renderTimeMachine(lastTm, tf);
-    setStatus("");
+    return "";
   } catch (err) {
-    setStatus(`No se pudo simular (${err.message}).`);
-  } finally {
-    setBusy(false);
+    return `No se pudo simular (${err.message}).`;
   }
 }
 
@@ -226,6 +332,21 @@ function fillTimeframes() {
   });
 }
 
+function fillSymbols() {
+  Object.entries(SYMBOLS).forEach(([value, s]) => el("symbol").appendChild(new Option(s.label, value)));
+}
+
+function onSymbolChange() {
+  const symbol = el("symbol").value;
+  el("hold-label").textContent = `Cantidad de ${SYMBOLS[symbol].base} que tenés en Spot`;
+  el("hold-qty").value = readHoldings()[symbol] || "";
+  // Igual que con la temporalidad: lo que estaba en pantalla era de otro par.
+  last = null;
+  el("result").classList.add("hidden");
+  el("symbol-tag").textContent = "";
+  setStatus("");
+}
+
 function onTimeframeChange() {
   const tf = TIMEFRAMES[el("timeframe").value];
   el("refresh-btn").disabled = false;
@@ -258,11 +379,21 @@ el("save-settings").addEventListener("click", () => {
     RISK_PER_TRADE_PCT: Number.isFinite(riskPct) && riskPct > 0 ? riskPct / 100 : DEFAULT_CONFIG.RISK_PER_TRADE_PCT,
   });
   closeSettings();
-  setStatus("Ajustes guardados. Elegí la temporalidad y tocá \"Consultar señal\".");
+  setStatus("Ajustes guardados. Elegí la temporalidad y tocá \"Analizar y darme la OCO\".");
 });
+fillSymbols();
+onSymbolChange();
 fillTimeframes();
+el("symbol").addEventListener("change", onSymbolChange);
 el("timeframe").addEventListener("change", onTimeframeChange);
 el("refresh-btn").addEventListener("click", fetchSignal);
-el("tm-btn").addEventListener("click", runTimeMachine);
+el("mode-buy").addEventListener("click", () => setMode("buy"));
+el("mode-hold").addEventListener("click", () => setMode("hold"));
+el("fill-price").addEventListener("input", renderOco);
+el("hold-qty").addEventListener("input", () => {
+  saveHolding(el("symbol").value, el("hold-qty").value);
+  renderOco();
+});
+document.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", copyValue));
 el("ask-form").addEventListener("submit", submitQuestion);
 el("auto-refresh").addEventListener("change", (e) => toggleAutoRefresh(e.target.checked));
