@@ -25,6 +25,8 @@ let last = null;
 let lastTm = null;
 let mode = "buy";
 
+const SIGNAL_ES = { BUY: "comprar", SELL: "vender", HOLD: "esperar" };
+
 let busy = false;
 function setBusy(on) {
   busy = on;
@@ -37,20 +39,17 @@ function renderResult(r) {
   el("symbol-tag").textContent = SYMBOLS[r.symbol].label;
   el("result").classList.remove("hidden");
 
-  const badge = el("badge");
-  badge.textContent = `${r.signal} (${r.confidence}%)`;
-  badge.className = "badge " + r.signal;
-
+  el("signal-line").textContent = `${SIGNAL_ES[r.signal]} (${r.confidence}%)`;
   el("price-line").textContent = `${SYMBOLS[r.symbol].label}  ${fmtPrice(r.price, r.symbol)} · velas: ${TIMEFRAMES[r.interval].label}`;
   el("reasoning").textContent = r.reasoning;
   el("source-line").textContent = r.llm_error
     ? `Veredicto del score, sin IA: ${r.llm_error}.`
     : "Veredicto de Qwen (modelo abierto)" +
-      (r.signal !== r.score_bias ? `. Ojo: el score sugería ${r.score_bias}.` : ".");
+      (r.signal !== r.score_bias ? `. Ojo: el score sugería ${SIGNAL_ES[r.score_bias]}.` : ".");
 
   el("s-tech").textContent = r.technical_score.toFixed(1);
   el("s-mood").textContent = r.mood_adjustment.toFixed(1);
-  el("s-total").textContent = `${r.total_score.toFixed(1)} (${r.score_bias})`;
+  el("s-total").textContent = `${r.total_score.toFixed(1)} (${SIGNAL_ES[r.score_bias]})`;
 
   const m = r.mood;
   const tag = r.mood_refreshed ? " [recién actualizado]" : " [en caché]";
@@ -92,7 +91,7 @@ function renderOverview(r) {
     const name = document.createElement("span");
     name.textContent = TIMEFRAMES[row.interval].label;
     const value = document.createElement("strong");
-    value.textContent = `${row.bias} (${row.score.toFixed(0)})`;
+    value.textContent = `${SIGNAL_ES[row.bias]} (${row.score.toFixed(0)})`;
     stat.append(name, value);
     box.appendChild(stat);
   });
@@ -100,6 +99,12 @@ function renderOverview(r) {
   el("trend-line").textContent =
     `Tendencia diaria ${o.trend}: promedio de 50 días ${fmtPrice(o.sma50, r.symbol)}` +
     (o.sma200 !== null ? `, de 200 días ${fmtPrice(o.sma200, r.symbol)}.` : ".");
+}
+
+// La etiqueta grande es la decisión final, no la señal de la IA: mostrar las dos confundía.
+function setBadge(text, kind) {
+  el("badge").textContent = text;
+  el("badge").className = "badge " + kind;
 }
 
 function renderAdvice() {
@@ -110,6 +115,7 @@ function renderAdvice() {
   if (mode === "hold") {
     const sell = last.signal === "SELL";
     box.className = "advice " + (sell ? "sell" : "wait");
+    setBadge(sell ? "VENDER O PROTEGER" : "PROTEGER CON OCO", sell ? "SELL" : "WAIT");
     title.textContent = sell ? `Señal de venta: poné esta OCO en VENDER ${base}` : `Para proteger tu ${base}, poné esta OCO en VENDER`;
     text.textContent = sell
       ? "Podés vender ya a mercado o poner esta OCO para limitar la caída."
@@ -117,10 +123,12 @@ function renderAdvice() {
   } else {
     const advice = buyAdvice(last, lastTm);
     box.className = "advice " + (advice.buy ? "buy" : "wait");
+    setBadge(advice.buy ? "COMPRAR" : "NO COMPRAR", advice.buy ? "BUY" : "WAIT");
     title.textContent = advice.buy ? `COMPRÁ ${base} ahora y después poné la OCO en VENDER` : "Mejor no comprar ahora";
     text.textContent = advice.buy
       ? "Coinciden la señal, el risk gate y Time Machine. Igual puede salir mal: respetá el stop."
-      : `Motivos: ${advice.reasons.join("; ")}. Si decidís entrar igual, esta es la OCO.`;
+      : (last.signal === "BUY" ? "La señal técnica dice comprar, pero no alcanza: " : "Motivos: ") +
+        `${advice.reasons.join("; ")}. Si decidís entrar igual, esta es la OCO.`;
   }
   if (last.overview && last.overview.trend === "bajista") text.textContent += " Ojo: la tendencia diaria es bajista.";
   box.replaceChildren(title, text);

@@ -110,6 +110,7 @@ input[type="text"], input[type="number"], select {
 }
 .badge.BUY { background: rgba(63, 185, 80, 0.18); color: var(--green); }
 .badge.SELL { background: rgba(248, 81, 73, 0.18); color: var(--red); }
+.badge.WAIT { background: rgba(210, 153, 34, 0.18); color: #d29922; }
 .badge.HOLD { background: rgba(139, 148, 158, 0.18); color: var(--gray); }
 
 .price-line { font-size: 1.1rem; margin: 0.6rem 0; }

@@ -38,13 +38,22 @@ function buyPlan(levels, sizing, sym, cfg) {
   return { spend_usd: spend, oco: buildOco(levels, (spend / levels.entrada) * (1 - cfg.FEE_PCT), sym, cfg) };
 }
 
+const GATE_ES = {
+  tamaño_valido: "no se pudo calcular el tamaño de la compra",
+  monto_minimo: "el monto es menor al mínimo",
+  tamaño_maximo: "el monto supera tu máximo por operación",
+  capital_suficiente: "el monto supera tu capital",
+  riesgo_recompensa: "descontadas las comisiones, arriesgás más de lo que podés ganar",
+  operaciones_del_dia: "ya llegaste al máximo de señales de compra de hoy",
+};
+
 // Solo recomienda comprar si coinciden señal, risk gate y Time Machine. El empate usa el R:R neto.
 function buyAdvice(r, tm) {
   const reasons = [];
-  if (r.signal !== "BUY") reasons.push(`la señal es ${r.signal}, no BUY`);
+  if (r.signal !== "BUY") reasons.push(`la señal técnica dice ${r.signal === "SELL" ? "vender" : "esperar"}`);
   if (!r.risk_gate || r.risk_gate.status !== "PASS") {
-    const failed = r.risk_gate ? r.risk_gate.checks.filter((c) => !c.passed).map((c) => c.name.replace(/_/g, " ")) : [];
-    reasons.push(`el risk gate bloquea${failed.length ? ` (${failed.join(", ")})` : ""}`);
+    const failed = r.risk_gate ? r.risk_gate.checks.filter((c) => !c.passed).map((c) => GATE_ES[c.name] || c.name) : [];
+    reasons.push(failed.length ? failed.join("; ") : "no se pudo calcular el riesgo");
   }
   if (!tm) {
     reasons.push("no se pudo correr Time Machine");
