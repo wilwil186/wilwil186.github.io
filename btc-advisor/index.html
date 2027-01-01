@@ -9,7 +9,7 @@
 <meta property="og:description" content="Análisis técnico de Bitcoin y XRP en vivo con su orden OCO, explicado por una IA. No es asesoría financiera.">
 <link rel="canonical" href="https://wilwil186.github.io/btc-advisor/">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=ce1d2da0">
+<link rel="stylesheet" href="styles.css?v=b3959e0b">
 </head>
 <body>
 <header>
@@ -64,19 +64,19 @@
 
     <h3>Orden OCO</h3>
     <div class="row modes">
-      <button id="mode-buy" type="button" aria-pressed="true">Quiero comprar</button>
-      <button id="mode-hold" type="button" aria-pressed="false">Ya la tengo</button>
+      <button id="mode-buy" type="button" aria-pressed="true">Quiero comprar <span class="coin"></span></button>
+      <button id="mode-hold" type="button" aria-pressed="false">Ya tengo <span class="coin"></span></button>
     </div>
 
     <div id="buy-block">
-      <p class="step"><strong>1. Comprá a mercado</strong><br>
-        <span class="hint">Spot → Buy → Market (Mercado)</span></p>
+      <p class="step"><strong>Paso 1: comprá</strong></p>
+      <p class="side buy">Va en <strong>COMPRAR <span class="coin"></span></strong> (Buy, botón verde)<small>Tipo de orden: Mercado (Market). Compra al instante.</small></p>
       <div class="order">
-        <div><span>Total</span><button type="button" class="copy" id="buy-total"></button></div>
+        <div><span><b>Total</b><small>Cuántos USDC gastás.</small></span><button type="button" class="copy" id="buy-total"></button></div>
       </div>
       <label for="fill-price">Precio al que te compró (opcional, ajusta la OCO)</label>
       <input id="fill-price" type="number" min="0" step="any" inputmode="decimal">
-      <p class="step"><strong>2. Apenas compre, poné esta OCO</strong></p>
+      <p class="step"><strong>Paso 2: apenas compre, poné la OCO</strong></p>
     </div>
 
     <div id="hold-block" class="hidden">
@@ -84,12 +84,14 @@
       <input id="hold-qty" type="number" min="0" step="any" inputmode="decimal">
     </div>
 
-    <p class="hint">Spot → Sell → OCO. Tocá un valor para copiarlo.</p>
+    <p class="side sell">Va en <strong>VENDER <span class="coin"></span></strong> (Sell, botón rojo)<small>Tipo de orden: OCO. No vende ahora:
+      queda esperando y vende sola si el precio llega a uno de los dos lados. Al cumplirse uno, el otro se cancela.</small></p>
+    <p class="hint">Tocá un valor para copiarlo.</p>
     <div class="order">
-      <div><span>TP Limit</span><button type="button" class="copy" id="oco-tp"></button></div>
-      <div><span>SL Trigger (Activador SL)</span><button type="button" class="copy" id="oco-trigger"></button></div>
-      <div><span>SL Limit</span><button type="button" class="copy" id="oco-limit"></button></div>
-      <div><span>Amount (Monto)</span><button type="button" class="copy" id="oco-amount"></button></div>
+      <div><span><b>TP Limit</b> (límite de toma de ganancias)<small>Si el precio sube hasta acá, vende.</small></span><button type="button" class="copy" id="oco-tp"></button></div>
+      <div><span><b>SL Trigger</b> (Activador SL: activador del stop de pérdidas)<small>Si el precio baja hasta acá, se activa la venta para frenar la pérdida.</small></span><button type="button" class="copy" id="oco-trigger"></button></div>
+      <div><span><b>SL Limit</b> (límite del stop de pérdidas)<small>Ya activado el stop, es el precio mínimo al que aceptás vender.</small></span><button type="button" class="copy" id="oco-limit"></button></div>
+      <div><span><b>Amount</b> (Monto)<small>Qué cantidad vendés.</small></span><button type="button" class="copy" id="oco-amount"></button></div>
     </div>
     <p id="oco-result"></p>
     <p id="oco-note" class="hint"></p>
@@ -145,18 +147,18 @@
   <a href="https://github.com/wilwil186/crypt-analysis">Código del proyecto</a></p>
 </footer>
 
-<script src="js/http.js?v=ce1d2da0"></script>
-<script src="js/config.js?v=ce1d2da0"></script>
-<script src="js/binance.js?v=ce1d2da0"></script>
-<script src="js/indicators.js?v=ce1d2da0"></script>
-<script src="js/mood.js?v=ce1d2da0"></script>
-<script src="js/signal.js?v=ce1d2da0"></script>
-<script src="js/llm.js?v=ce1d2da0"></script>
-<script src="js/timemachine.js?v=ce1d2da0"></script>
-<script src="js/levels.js?v=ce1d2da0"></script>
-<script src="js/risk.js?v=ce1d2da0"></script>
-<script src="js/oco.js?v=ce1d2da0"></script>
-<script src="app.js?v=ce1d2da0"></script>
+<script src="js/http.js?v=b3959e0b"></script>
+<script src="js/config.js?v=b3959e0b"></script>
+<script src="js/binance.js?v=b3959e0b"></script>
+<script src="js/indicators.js?v=b3959e0b"></script>
+<script src="js/mood.js?v=b3959e0b"></script>
+<script src="js/signal.js?v=b3959e0b"></script>
+<script src="js/llm.js?v=b3959e0b"></script>
+<script src="js/timemachine.js?v=b3959e0b"></script>
+<script src="js/levels.js?v=b3959e0b"></script>
+<script src="js/risk.js?v=b3959e0b"></script>
+<script src="js/oco.js?v=b3959e0b"></script>
+<script src="app.js?v=b3959e0b"></script>
 <script src="/donar.js?v=92ec5380"></script>
 </body>
 </html>

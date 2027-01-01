@@ -184,3 +184,11 @@ main { max-width: 620px; }
 .order > div + div { border-top: 1px solid var(--border); }
 .order span { color: var(--muted); font-size: 0.9rem; }
 .order .copy { background: none; border: none; padding: 0.5rem 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.order b { color: var(--text); }
+.order small, .side small { display: block; font-size: 0.8rem; line-height: 1.35; margin-top: 0.15rem; color: var(--muted); }
+.order .copy { flex-shrink: 0; }
+.side { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-radius: 8px; border-left: 4px solid; }
+.side.buy { border-color: var(--green); background: rgba(63, 185, 80, 0.12); }
+.side.buy strong { color: var(--green); }
+.side.sell { border-color: var(--red); background: rgba(248, 81, 73, 0.12); }
+.side.sell strong { color: var(--red); }

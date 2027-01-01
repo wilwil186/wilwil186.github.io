@@ -110,14 +110,14 @@ function renderAdvice() {
   if (mode === "hold") {
     const sell = last.signal === "SELL";
     box.className = "advice " + (sell ? "sell" : "wait");
-    title.textContent = sell ? `Señal de venta: protegé tu ${base}` : `Protegé tu ${base} con esta OCO`;
+    title.textContent = sell ? `Señal de venta: poné esta OCO en VENDER ${base}` : `Para proteger tu ${base}, poné esta OCO en VENDER`;
     text.textContent = sell
       ? "Podés vender ya a mercado o poner esta OCO para limitar la caída."
-      : "Vende sola si toca el TP o el stop. Si lo guardás a largo plazo, el stop puede sacarte en una caída normal.";
+      : "No vende ahora: solo si el precio llega al TP o al stop. Si lo guardás a largo plazo, el stop puede sacarte en una caída normal.";
   } else {
     const advice = buyAdvice(last, lastTm);
     box.className = "advice " + (advice.buy ? "buy" : "wait");
-    title.textContent = advice.buy ? `Comprá ${base} ahora y poné la OCO` : "Mejor no comprar ahora";
+    title.textContent = advice.buy ? `COMPRÁ ${base} ahora y después poné la OCO en VENDER` : "Mejor no comprar ahora";
     text.textContent = advice.buy
       ? "Coinciden la señal, el risk gate y Time Machine. Igual puede salir mal: respetá el stop."
       : `Motivos: ${advice.reasons.join("; ")}. Si decidís entrar igual, esta es la OCO.`;
@@ -174,7 +174,7 @@ function renderOco() {
     `TP +${fmtPct(lv.recompensa_pct)} y stop -${fmtPct(lv.riesgo_pct)}, por ATR (velas: ${TIMEFRAMES[last.interval].label}). ` +
     `Calculada a las ${new Date(last.timestamp).toLocaleTimeString()}: si el precio ya se movió, volvé a analizar. ` +
     "En una caída brusca el SL Limit puede no ejecutarse. " +
-    "Si tus monedas están en Earn, pasalas antes a Spot.";
+    `Si en Binance ves 0 ${sym.base} disponible, está en Earn: reembolsalo a Spot antes.`;
 }
 
 function setMode(next) {
@@ -339,6 +339,7 @@ function fillSymbols() {
 function onSymbolChange() {
   const symbol = el("symbol").value;
   el("hold-label").textContent = `Cantidad de ${SYMBOLS[symbol].base} que tenés en Spot`;
+  document.querySelectorAll(".coin").forEach((s) => (s.textContent = SYMBOLS[symbol].base));
   el("hold-qty").value = readHoldings()[symbol] || "";
   // Igual que con la temporalidad: lo que estaba en pantalla era de otro par.
   last = null;
