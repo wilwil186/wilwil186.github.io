@@ -73,6 +73,7 @@ function renderResult(r) {
 
   renderOverview(r);
   renderAdvice();
+  renderEntries(r);
   renderOco();
 
   el("timestamp").textContent = new Date(r.timestamp).toLocaleString();
@@ -105,6 +106,84 @@ function renderOverview(r) {
 function setBadge(text, kind) {
   el("badge").textContent = text;
   el("badge").className = "badge " + kind;
+}
+
+function entryCard(kind, title, price, lines) {
+  const card = document.createElement("div");
+  card.className = "entry " + kind;
+  const head = document.createElement("span");
+  head.textContent = title;
+  const value = document.createElement("strong");
+  value.textContent = price;
+  card.append(head, value);
+  lines.forEach((line) => {
+    const small = document.createElement("small");
+    small.textContent = line;
+    card.appendChild(small);
+  });
+  return card;
+}
+
+function renderEntries(r) {
+  const box = el("entry-plan");
+  box.replaceChildren();
+  const p = r.entry_plan;
+  if (!p) {
+    el("entry-status").textContent = "No se pudo cargar el historial diario para calcular los puntos de compra.";
+    el("entry-note").textContent = "";
+    return;
+  }
+  const cfg = getConfig();
+  const sym = SYMBOLS[r.symbol];
+  const f = (n) => fmtPrice(n, r.symbol);
+  const closeTime = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  const example = (price) => {
+    const lv = computeLevels("BUY", price, p.atr, cfg.ATR_SL_MULT, cfg.ATR_TP_MULT, cfg.FEE_PCT);
+    const sz = sizePosition(price, lv.stop_loss, cfg.CAPITAL_USD, cfg.RISK_PER_TRADE_PCT, cfg.MAX_POSITION_PCT);
+    const plan = sz && buyPlan(lv, sz, sym, cfg);
+    if (!plan || !plan.oco.valid) return "El monto es muy chico para armar la OCO.";
+    return (
+      `Ejemplo comprando ${fmtUsd(plan.spend_usd)} a ${f(price)}, OCO en VENDER: TP Limit ${f(plan.oco.tp)}, ` +
+      `Activador SL ${f(plan.oco.trigger)}, SL Limit ${f(plan.oco.sl_limit)}. Si sale mal, perdés unos ${fmtUsd(plan.oco.loss_usd)}.`
+    );
+  };
+  const history = (h) => {
+    if (!h.n) return "Historial: nunca se dio en este par.";
+    const verdict =
+      h.avg_pct > 2 * h.se ? "A favor." : h.avg_pct < -2 * h.se ? "En contra." : "No demuestra ventaja.";
+    return (
+      `Historial: se dio ${h.n} veces, ganó ${h.win_pct.toFixed(0)}%, promedio ` +
+      `${h.avg_pct >= 0 ? "+" : ""}${h.avg_pct.toFixed(1)}% por operación con comisiones. ${verdict}`
+    );
+  };
+
+  el("entry-status").textContent = `Hoy (${f(r.price)}): ` + {
+    wait: "esperar. No está en ninguno de los dos puntos.",
+    up: "se cumplió el punto «si sube» en el último cierre diario.",
+    dip: "se cumplió el punto «si cae» en el último cierre diario.",
+    zone: "está en la zona baja, pero todavía no dejó de caer. Esperá.",
+    broken: "rompió el mínimo de 60 días. No compres.",
+    above: "ya venía por encima del promedio de 50 días: esa entrada pasó. Esperar.",
+    crossing: `está por encima del promedio de 50 días, pero falta que el día cierre así (${closeTime}).`,
+  }[p.status];
+
+  box.append(
+    entryCard("up", "📈 Si sube", `Cierra el día por encima de ${f(p.sma)}`, [
+      "Es su promedio de 50 días: superarlo sugiere que se recupera.",
+      example(p.sma),
+      history(p.history.up),
+    ]),
+    entryCard("dip", "📉 Si cae", `Entre ${f(p.low)} y ${f(p.zoneTop)}, y deja de caer`, [
+      "Cerca de su mínimo de 60 días. Dejó de caer si el día cierra más arriba de donde abrió y no baja más que el día anterior.",
+      example((p.low + p.zoneTop) / 2),
+      history(p.history.dip),
+    ]),
+    entryCard("broken", "⛔ No comprar", `Por debajo de ${f(p.low)}`, ["Rompió su mínimo de 60 días: puede seguir cayendo."])
+  );
+  el("entry-note").textContent =
+    `Usa velas diarias, que cierran a las ${closeTime} en tu hora, aunque elijas otra temporalidad. Los precios cambian cada día. ` +
+    "Son puntos para vigilar, no garantías: si se cumple uno y arriba dice NO COMPRAR, lo prudente es esperar.";
 }
 
 function renderAdvice() {
@@ -222,7 +301,10 @@ async function fetchSignal() {
     const { mood, refreshed } = await getMood(cfg.MOOD_REFRESH_SECONDS);
 
     if (!(ind.atr > 0)) throw new Error("no hay ATR para calcular los niveles");
-    const overview = await getOverview(symbol, cfg).catch(() => null);
+    const [overview, entryPlan] = await Promise.all([
+      getOverview(symbol, cfg).catch(() => null),
+      getEntryPlan(symbol, price, cfg).catch(() => null),
+    ]);
 
     const scored = decide(price, ind, mood, cfg);
     setStatus("Consultando a la IA…");
@@ -254,6 +336,7 @@ async function fetchSignal() {
       sizing,
       risk_gate: riskGate,
       overview,
+      entry_plan: entryPlan,
     };
     lastTm = null;
     el("tm-result").classList.add("hidden");

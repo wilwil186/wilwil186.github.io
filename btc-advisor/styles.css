@@ -193,3 +193,10 @@ main { max-width: 620px; }
 .side.buy strong { color: var(--green); }
 .side.sell { border-color: var(--red); background: rgba(248, 81, 73, 0.12); }
 .side.sell strong { color: var(--red); }
+.entry { border: 1px solid var(--border); border-left: 4px solid; border-radius: 8px; background: var(--card); padding: 0.6rem 0.8rem; margin-bottom: 0.6rem; }
+.entry span { font-size: 0.85rem; color: var(--muted); }
+.entry strong { display: block; margin: 0.1rem 0 0.3rem; }
+.entry small { display: block; font-size: 0.8rem; line-height: 1.4; color: var(--muted); margin-top: 0.3rem; }
+.entry.up { border-left-color: var(--green); }
+.entry.dip { border-left-color: #d29922; }
+.entry.broken { border-left-color: var(--red); }
