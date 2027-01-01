@@ -4,7 +4,8 @@ Código de <https://wilwil186.github.io>.
 
 - `index.html`: página personal de Wilson Jerez.
 - `tutorIA/`: [TutorIA Conversacional](https://github.com/wilwil186/TutorIA-Conversacional), un tutor de inglés que funciona en el navegador, en <https://wilwil186.github.io/tutorIA/>.
-- `donar.js`: el botón de donaciones, en la raíz porque lo usan TutorIA y [btc-advisor](https://github.com/wilwil186/btc-advisor).
+- `btc-advisor/`: análisis técnico de Bitcoin en vivo, en <https://wilwil186.github.io/btc-advisor/>.
+- `donar.js`: el botón de donaciones, en la raíz porque lo usan TutorIA y [btc-advisor](btc-advisor).
 
 ## TutorIA
 
